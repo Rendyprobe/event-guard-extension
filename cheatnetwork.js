@@ -153,9 +153,28 @@
     }
   };
 
+  let pollTimer = null;
+  let anchorObserver = null;
+
+  const stopPolling = () => {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    if (anchorObserver) {
+      try {
+        anchorObserver.disconnect();
+      } catch (_) {
+        /* ignore */
+      }
+      anchorObserver = null;
+    }
+  };
+
   const observeAnchors = () => {
-    const observer = new MutationObserver(() => goAutoAnswer());
-    observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+    if (anchorObserver || codeSent) return;
+    anchorObserver = new MutationObserver(() => goAutoAnswer());
+    anchorObserver.observe(document.documentElement || document.body, { childList: true, subtree: true });
   };
 
   const tryFillLoop = () => {
@@ -193,6 +212,7 @@
     best = decodeMaybe(best);
     if (best) {
       codeSent = true;
+      stopPolling();
       chrome.runtime.sendMessage(
         { type: "CHEATNET_CODE", code: best, hash },
         () => void chrome.runtime.lastError
@@ -218,7 +238,11 @@
     grabConsoleCode();
     observeAnchors();
   });
-  setInterval(() => {
+  pollTimer = setInterval(() => {
+    if (codeSent) {
+      stopPolling();
+      return;
+    }
     goAutoAnswer();
     grabConsoleCode();
     tryFillLoop();

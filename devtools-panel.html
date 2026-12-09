@@ -1,27 +1,366 @@
 <!doctype html>
-<html>
+<html lang="id">
   <head>
     <meta charset="utf-8" />
     <title>Event Guard Panel</title>
     <style>
-      body { font-family: Arial, sans-serif; margin: 10px; color: #111; }
-      h2 { margin: 0 0 8px 0; font-size: 15px; }
-      label { display: block; margin: 6px 0; font-size: 13px; }
-      button { margin-top: 8px; padding: 6px 10px; }
-      #status { margin-top: 6px; font-size: 12px; color: #2b7; }
-      .row { margin-top: 4px; }
+      :root {
+        --bg: #090d16;
+        --surface: #111827;
+        --surface-2: #161f32;
+        --border: rgba(148, 163, 184, 0.16);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #10b981;
+        --cyan: #38bdf8;
+        --warn: #f59e0b;
+        --danger: #ef4444;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+        font-size: 13px;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      .wrap {
+        max-width: 880px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+
+      .header h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-weight: 700;
+        background: rgba(16, 185, 129, 0.14);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+      }
+
+      .badge.off {
+        background: rgba(239, 68, 68, 0.14);
+        color: #f87171;
+        border-color: rgba(239, 68, 68, 0.3);
+      }
+
+      .badge.standby {
+        background: rgba(245, 158, 11, 0.14);
+        color: #fbbf24;
+        border-color: rgba(245, 158, 11, 0.32);
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        text-align: center;
+      }
+
+      .stat-val {
+        font-size: 18px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-lbl {
+        margin-top: 3px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 8px;
+      }
+
+      label.item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        cursor: pointer;
+      }
+
+      label.item span {
+        font-weight: 500;
+      }
+
+      input[type="checkbox"] {
+        accent-color: var(--accent);
+        width: 16px;
+        height: 16px;
+      }
+
+      .rules-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .field-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .field-card label, .field-card select {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .field-card select, .field-card textarea {
+        background: #0b111e;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 7px 9px;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 12px;
+        outline: none;
+      }
+
+      .field-card textarea {
+        min-height: 54px;
+        resize: vertical;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      button {
+        border: none;
+        border-radius: 9px;
+        padding: 8px 14px;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: #032219;
+      }
+
+      .btn-secondary {
+        background: var(--surface-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+
+      .btn-danger {
+        background: rgba(239, 68, 68, 0.14);
+        color: #fca5a5;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+      }
+
+      /* Live Interceptor Log Feed */
+      .log-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .log-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .log-head h3 {
+        margin: 0;
+        font-size: 13.5px;
+      }
+
+      .log-tools {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .log-tools select {
+        background: #0b111e;
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 7px;
+        padding: 4px 8px;
+        font-size: 11.5px;
+      }
+
+      .log-list {
+        max-height: 220px;
+        overflow-y: auto;
+        background: #0b111e;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px;
+        font-family: "Consolas", "Cascadia Code", monospace;
+        font-size: 11.5px;
+      }
+
+      .log-empty {
+        color: var(--muted);
+        padding: 12px;
+        text-align: center;
+      }
+
+      .log-row {
+        display: grid;
+        grid-template-columns: 64px 70px 72px 1fr;
+        gap: 8px;
+        padding: 4px 6px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+        align-items: center;
+      }
+
+      .log-row:last-child {
+        border-bottom: none;
+      }
+
+      .log-ts { color: var(--muted); }
+      .log-kind { color: var(--cyan); font-weight: 700; text-transform: uppercase; }
+      .log-act { color: #34d399; font-weight: 700; }
+      .log-target { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+      #status {
+        min-height: 16px;
+        font-size: 12px;
+        color: #34d399;
+      }
     </style>
   </head>
   <body>
-    <h2>Event Guard (DevTools)</h2>
-    <label><input type="checkbox" id="stealth" /> Stealth shield (block tab/focus/visibility + stop sendBeacon/fetch/XHR)</label>
-    <label><input type="checkbox" id="log" /> Log intercepted adds</label>
-    <div class="row">
-      <button id="save">Apply</button>
-      <button id="drop">Drop tracked listeners</button>
-      <button id="showReg">Show registry size</button>
+    <div class="wrap">
+      <div class="header">
+        <h2>Event Guard v0.3 — DevTools Inspector</h2>
+        <span class="badge" id="shieldBadge">AKTIF</span>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-val" id="statEvents">0</div>
+          <div class="stat-lbl">Events Blocked</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statTelemetry">0</div>
+          <div class="stat-lbl">Telemetry Blocked</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statClipboard">0</div>
+          <div class="stat-lbl">Clipboard Unlocks</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statRegistry">0</div>
+          <div class="stat-lbl">Tracked Listeners</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <label class="item"><span>Focus &amp; Visibility Lock</span><input type="checkbox" id="forceVisible" /></label>
+        <label class="item"><span>Fullscreen &amp; Viewport Spoof</span><input type="checkbox" id="spoofFullscreen" /></label>
+        <label class="item"><span>Copy, Paste &amp; Context Unlock</span><input type="checkbox" id="unlockClipboard" /></label>
+        <label class="item"><span>Smart Infraction Blocker</span><input type="checkbox" id="smartTelemetryBlock" /></label>
+        <label class="item"><span>Native toString() Masking</span><input type="checkbox" id="spoofToString" /></label>
+        <label class="item"><span>DevTools Console Guard</span><input type="checkbox" id="devtoolsGuard" /></label>
+        <label class="item"><span>Anti-Throttle Keepalive</span><input type="checkbox" id="antiThrottle" /></label>
+        <label class="item"><span>Strict Outbound Freeze</span><input type="checkbox" id="blockOutbound" /></label>
+        <label class="item"><span>Block WebSocket &amp; Workers</span><input type="checkbox" id="blockWorkers" /></label>
+        <label class="item"><span>Debug Console Log</span><input type="checkbox" id="log" /></label>
+      </div>
+
+      <div class="rules-grid">
+        <div class="field-card">
+          <label for="scopeMode">Scope Mode &amp; Whitelist Domains</label>
+          <select id="scopeMode">
+            <option value="all">Semua Situs (Global)</option>
+            <option value="whitelist">Hanya Domain Whitelist</option>
+          </select>
+          <textarea id="whitelistInput" placeholder="quizizz.com, wayground.com, exam.net"></textarea>
+        </div>
+        <div class="field-card">
+          <label for="customPatternsInput">Custom Block Patterns (URL / Payload)</label>
+          <textarea id="customPatternsInput" placeholder="player-infraction, proctor-api, focus_ping"></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="save" class="btn-primary">Apply Configuration</button>
+        <button id="drop" class="btn-secondary">Drop Tracked Listeners</button>
+        <button id="refreshStats" class="btn-secondary">Refresh Stats</button>
+        <button id="toggleShield" class="btn-danger">Disable Shield</button>
+      </div>
+
+      <div class="log-panel">
+        <div class="log-head">
+          <h3>Live Interceptor Feed</h3>
+          <div class="log-tools">
+            <select id="logFilter">
+              <option value="all">Semua Tipe</option>
+              <option value="network">Network (fetch/XHR/WS/Beacon)</option>
+              <option value="event">Events &amp; Console</option>
+              <option value="clipboard">Clipboard &amp; Shortcuts</option>
+            </select>
+            <button id="clearLogs" class="btn-secondary" style="padding:4px 10px; font-size:11.5px;">Clear Log</button>
+          </div>
+        </div>
+        <div class="log-list" id="logList">
+          <div class="log-empty">Belum ada aktivitas yang dicegat pada tab ini.</div>
+        </div>
+      </div>
+
+      <div id="status"></div>
     </div>
-    <div id="status"></div>
     <script src="devtools-panel.js"></script>
   </body>
 </html>

@@ -1,44 +1,36 @@
-# Event Guard
+# Event Guard v0.3.0
 
-Ekstensi Chrome yang menyuntik patch di `document_start` untuk menjaga tab tetap aktif dan menahan telemetri keluar. Event Guard memaksa halaman selalu terlihat/fokus, memblokir listener yang mencoba mendeteksi blur/visibility, dan memutus berbagai jalur outbound (sendBeacon/fetch/XHR/WebSocket/Workers) serta pola URL analitik umum.
+Ekstensi Chrome/Edge (Manifest V3) yang berjalan di `document_start` pada `MAIN` world untuk melindungi privasi fokus tab, memalsukan status layar penuh & viewport, membuka blokir clipboard/seleksi, mencegah jebakan konsol DevTools, dan mencegat telemetri pelacakan secara selektif.
 
-## Fitur utama
-- **Stealth shield**: memblokir event visibility/focus/blur dan men-null-kan handler bawaan agar halaman mengira tab selalu aktif.
-- **Outbound guard**: blokir `sendBeacon`, `fetch`, XHR, WebSocket, Worker, SharedWorker, BroadcastChannel, serta pola URL telemetry/analytics yang umum.
-- **Listener registry**: override `addEventListener`/`removeEventListener` sehingga listener yang diblokir tidak pernah terpasang dan dapat di-drop kemudian.
-- **Force visible**: mengunci `document.hidden`, `visibilityState`, `hasFocus`, dan berbagai `on*` handler agar selalu netral.
-- **Fullscreen stripper**: memotong snippet JS/HTML yang memaksa fullscreen (via fetch/XHR) sebelum dijalankan sehingga pemeriksaan wajib layar penuh ikut dinolkan.
-- **DevTools panel**: kontrol cepat di tab DevTools (Event Guard) untuk apply/drop dan melihat ukuran registry.
-- **CheatNetwork helper**: tombol **CN** di popup untuk membuka `cheatnetwork.eu/services/quizizz`, auto-isi kode Quizizz, dan lompat ke halaman autoanswer.
+## Fitur Utama
+- **Mode Cakupan Per-Domain (`Semua Situs` vs `Whitelist`)**: Batasi proteksi hanya ke domain target (`quizizz.com`, `wayground.com`, `exam.net`, `forms.google.com`, atau tambah 1-klik dari popup) agar situs harian tetap berjalan normal.
+- **CSP-Safe `world: "MAIN"` + Private `MessageChannel`**: [guard.js](guard.js) disuntik langsung di `MAIN` world tanpa terblokir CSP dan berkomunikasi dengan [bridge.js](bridge.js) tanpa mengekspos properti global `window.__eventGuard`.
+- **Focus & Visibility Lock**: Mengunci `document.hidden`, `visibilityState`, `hasFocus()`, `navigator.userActivation`, serta memblokir listener `visibilitychange`, `blur`, `focus`, `pagehide`, `freeze`, dan `mouseleave`.
+- **Fullscreen & Viewport Parity**: Menyamakan `innerWidth`/`outerWidth`, `documentElement.clientWidth`/`clientHeight`, `visualViewport`, `getBoundingClientRect()`, `matchMedia("(display-mode: fullscreen)")`, `:fullscreen` pada `matches`/`closest`/`querySelector`/`querySelectorAll`, serta `ResizeObserver` guard.
+- **Copy, Paste & Context Unlock**: Mengaktifkan `user-select: text`, klik kanan, `copy`/`cut`/`paste`/`selectstart`, dan melindungi shortcut (`Ctrl+C/V/X/A`, `F12`, `Escape`, `PrintScreen`).
+- **Smart Infraction Blocker + Custom Patterns**: Mencegat URL & payload telemetri di `fetch`, `XHR`, `sendBeacon`, `WebSocket`, dan `declarativeNetRequest` tanpa memutus koneksi utama situs, ditambah dukungan pola blokir kustom dari UI.
+- **Anti-Tamper, DevTools Guard & Keepalive**: Native `Function.prototype.toString()` masking, pemblokir jebakan getter `console.*`, proteksi `iframe.contentWindow`, serta *WebAudio silent keepalive* opsional.
+- **Live Interceptor Feed (DevTools)**: Panel **Event Guard** di DevTools menampilkan statistik real-time dan log aktivitas yang dicegat lengkap dengan filter dan tombol *Clear Log*.
 
-## Cara pakai cepat
-1) **Pasang secara lokal**
-   - Clone repo ini.
-   - Buka `chrome://extensions`.
-   - Aktifkan **Developer mode** → **Load unpacked** → pilih folder repo.
-2) **Gunakan popup**
-   - Klik ikon Event Guard.
-   - Pilih *Stealth shield* (default aktif) dan *Log intercepted adds* jika perlu logging.
-   - `Apply` untuk terapkan, `Drop listeners` untuk melepas yang tercatat, `Stop shield` untuk menonaktifkan semua proteksi.
-   - Isi `Kode Quizizz` lalu tekan **CN** untuk otomatis buka CheatNetwork di background, isi kode, klik Get Answers, lompat ke autoanswer, dan mengeksekusi script console di tab Quizizz aktif.
-3) **Gunakan DevTools**
-   - Buka DevTools → tab **Event Guard**.
-   - Toggle opsi, `Apply`/`Drop tracked listeners`, atau `Show registry size` untuk melihat jumlah listener aktif yang terdaftar.
+## Cara Pasang
+### Opsi 1: Dari GitHub Release (Direkomendasikan)
+1. Buka halaman **Releases** di repositori ini dan unduh `event-guard-v0.3.0.zip`.
+2. Ekstrak file `.zip` ke sebuah folder lokal.
+3. Buka `chrome://extensions` (atau `edge://extensions`), aktifkan **Developer mode**.
+4. Klik **Load unpacked** dan pilih folder hasil ekstraksi.
 
-## Catatan konfigurasi
-- Default config tersimpan di `chrome.storage.local` (lihat `background.js` dan `guard.js`).
-- Saat mode stealth aktif, daftar event yang diblokir memakai set **hard-block** (focus/blur/visibility/pointer/out/fullscreen/etc).
-- Stripper fullscreen default aktif (`stripFullscreenCode: true`) dan ikut dimatikan saat menekan tombol **Stop shield** di popup.
-- Filter jaringan juga memakai `declarativeNetRequest` dengan pola seperti `*analytics*`, `*sentry*`, `*collect*`, `*segment*`, dll.
+### Opsi 2: Dari Source (Clone)
+1. Clone repositori ini atau muat ulang dari folder lokal.
+2. Buka `chrome://extensions`, aktifkan **Developer mode**, lalu **Load unpacked** ke folder repositori.
 
-## Jalur file penting
-- `manifest.json` – setup MV3, izin `scripting/storage/tabs/dNR`.
-- `guard.js` – patch injeksi halaman, blok event/outbound, force visibility.
-- `background.js` – simpan/push config, atur aturan dNR, relay pesan.
-- `popup.html` / `popup.js` – UI kontrol cepat.
-- `devtools.html` / `devtools-panel.js` – panel DevTools.
-- `icons/` – aset ikon.
+## Struktur File
+- `manifest.json` – Konfigurasi MV3 (`MAIN` + `ISOLATED` content scripts, `declarativeNetRequest`, `scripting`).
+- `guard.js` – Patch inti di `MAIN` world.
+- `bridge.js` – Jembatan `ISOLATED` world menggunakan `MessageChannel` privat.
+- `background.js` – Sinkronisasi konfigurasi, aturan dNR dinamis per-domain/kustom, dan helper opsional.
+- `popup.html` / `popup.js` – Kontrol cepat per-domain, statistik live, dan opsi lanjutan.
+- `devtools-panel.html` / `devtools-panel.js` – Panel inspeksi DevTools dengan *Live Interceptor Feed*.
+- `cheatnetwork.js` – Otomasi opsional halaman `cheatnetwork.eu/services/quizizz` (dapat disembunyikan dari UI).
 
-## Troubleshooting
-- Jika halaman masih memicu blur/visibility, coba `Drop listeners` setelah memuat ulang halaman.
-- Jika telemetri masih muncul, nyalakan *Log intercepted adds* untuk melihat intercept, lalu cek pola URL target (bisa ditambah di kode jika perlu).
+## Disclaimer
+Proyek ini dibuat untuk tujuan **edukasi, riset browser API, dan pengujian privasi/anti-tracking sisi klien**. Penggunaan pada platform pihak ketiga tetap tunduk pada Ketentuan Layanan (Terms of Service) masing-masing platform dan menjadi tanggung jawab pengguna sepenuhnya.

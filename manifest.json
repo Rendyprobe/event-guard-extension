@@ -1,9 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Event Guard",
-  "version": "0.1.0",
-  "description": "Inject at document_start to override event listeners, force visibility, and expose controls via DevTools.",
-  "permissions": ["scripting", "storage", "tabs", "declarativeNetRequest", "declarativeNetRequestWithHostAccess"],
+  "version": "0.3.0",
+  "description": "Stealth anti-detection shield: focus/visibility lock, fullscreen/resize spoof, clipboard unlock, and smart infraction/telemetry blocker.",
+  "permissions": [
+    "scripting",
+    "storage",
+    "tabs",
+    "declarativeNetRequest",
+    "declarativeNetRequestWithHostAccess"
+  ],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_title": "Event Guard",
@@ -28,7 +34,16 @@
       "js": ["guard.js"],
       "run_at": "document_start",
       "all_frames": true,
-      "match_about_blank": true
+      "match_origin_as_fallback": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true,
+      "world": "ISOLATED"
     },
     {
       "matches": ["https://cheatnetwork.eu/services/quizizz*"],

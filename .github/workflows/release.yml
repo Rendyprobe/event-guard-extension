@@ -1,0 +1,41 @@
+name: Release Extension
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package extension archive
+        run: |
+          mkdir -p dist
+          zip -r "dist/event-guard-${GITHUB_REF_NAME}.zip" \
+            manifest.json \
+            guard.js \
+            bridge.js \
+            background.js \
+            popup.html \
+            popup.js \
+            devtools.html \
+            devtools.js \
+            devtools-panel.html \
+            devtools-panel.js \
+            cheatnetwork.js \
+            icons \
+            README.md \
+            LICENSE
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/event-guard-*.zip
+          generate_release_notes: true
